@@ -12,6 +12,8 @@ import edu.korchova.testproject.model.Doctor;
 import edu.korchova.testproject.repository.DoctorRepository;
 import edu.korchova.testproject.request.DoctorCreateRequest;
 import edu.korchova.testproject.request.DoctorUpdateRequest;
+import edu.korchova.testproject.response.ApiResponse;
+import edu.korchova.testproject.response.BaseMetaData;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -91,4 +93,60 @@ public class DoctorService {
         Doctor doctor = new Doctor(request.name(), request.code(), request.description());
         return doctor;
     }
+
+    //-------------------------  response impl ------------------------------
+    public ApiResponse<BaseMetaData, Doctor> getByIdAsApiResponse(String id) {
+
+        Doctor doctorPersisted = doctorRepository.findById(id).orElse(null);
+
+        if (doctorPersisted != null) {
+            BaseMetaData meta = BaseMetaData.builder()
+                    .code(200)
+                    .success(true)
+                    .build();
+
+            return new ApiResponse<>(meta, doctorPersisted);
+        }
+
+        BaseMetaData meta = BaseMetaData.builder()
+                .code(404)
+                .success(false)
+                .errorMessage("Not found")
+                .build();
+
+        return new ApiResponse<>(meta);
+    }
+
+    public ApiResponse<BaseMetaData, Doctor> getAllAsApiResponse() {
+        List<Doctor> doctors = doctorRepository.findAll();
+
+        BaseMetaData meta = BaseMetaData.builder()
+                .code(200)
+                .success(true)
+                .build();
+
+        return new ApiResponse<>(meta, doctors);
+    }
+
+    public ApiResponse<BaseMetaData, Doctor> updateAsApiResponse(Doctor doctor) {
+        if (!doctorRepository.existsById(doctor.getId())) {
+            BaseMetaData meta = BaseMetaData.builder()
+                    .code(404)
+                    .success(false)
+                    .errorMessage("Doctor not found")
+                    .build();
+
+            return new ApiResponse<>(meta);
+        }
+
+        Doctor updated = doctorRepository.save(doctor);
+
+        BaseMetaData meta = BaseMetaData.builder()
+                .code(200)
+                .success(true)
+                .build();
+
+        return new ApiResponse<>(meta, updated);
+    }
+
 }
