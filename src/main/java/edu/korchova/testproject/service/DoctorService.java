@@ -1,5 +1,6 @@
 package edu.korchova.testproject.service;
 
+
 /*
     @author Віталіна
     @project testProject
@@ -11,12 +12,19 @@ package edu.korchova.testproject.service;
 import edu.korchova.testproject.model.Doctor;
 import edu.korchova.testproject.repository.DoctorRepository;
 import edu.korchova.testproject.request.DoctorCreateRequest;
+import edu.korchova.testproject.request.DoctorPageRequest;
 import edu.korchova.testproject.request.DoctorUpdateRequest;
 import edu.korchova.testproject.response.ApiResponse;
 import edu.korchova.testproject.response.BaseMetaData;
+import edu.korchova.testproject.response.PaginationMetaData;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.print.Doc;
 import java.time.LocalDateTime;
@@ -148,5 +156,45 @@ public class DoctorService {
 
         return new ApiResponse<>(meta, updated);
     }
+
+    public ApiResponse<PaginationMetaData, Doctor> getDoctorsPage(DoctorPageRequest request) {
+
+        Pageable pageable = PageRequest.of(request.page(), request.size(),
+                Sort.by(Sort.Direction.DESC, "id"));
+
+        Page<Doctor> page = doctorRepository.findAll(pageable);
+
+        PaginationMetaData metaData = new PaginationMetaData();
+        metaData.setCode(200);
+        metaData.setSuccess(true);
+        metaData.setErrorMessage(null);
+        metaData.setNumber(page.getNumber());
+        metaData.setSize(page.getSize());
+        metaData.setTotalElements(page.getTotalElements());
+        metaData.setTotalPages(page.getTotalPages());
+        metaData.setFirst(page.isFirst());
+        metaData.setLast(page.isLast());
+
+        if (request.page() >= page.getTotalPages() && page.getTotalPages() > 0) {
+            metaData.setErrorMessage("Requested page is out of range");
+            return new ApiResponse<>(metaData, new ArrayList<>());
+        }
+
+
+        if (page.getTotalElements() == 0) {
+            metaData.setErrorMessage("No doctors found");
+            return new ApiResponse<>(metaData, new ArrayList<>());
+        }
+
+        metaData.setErrorMessage(null);
+
+        return new ApiResponse<>(metaData, page.getContent());
+    }
+
+
+    public void deleteAllDoctors() {
+        doctorRepository.deleteAll();
+    }
+
 
 }
